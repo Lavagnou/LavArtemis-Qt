@@ -85,7 +85,16 @@
     <Launch Condition="Installed OR MPSSVC_START=&quot;#2&quot;"
             Message="Setup requires Windows Firewall service (MpsSvc) to be running. Please start the service and try again." />
 
-    <Property Id="APPDATAFOLDER" Value="%LOCALAPPDATA%\$(var.InstallFolder)" />
+    <!-- The folders util:RemoveFolderEx removes, set only for a real uninstall. A static property removed
+         %LOCALAPPDATA%\$(var.InstallFolder) at every upgrade too (the old product is uninstalled by
+         RemoveExistingProducts with UPGRADINGPRODUCTCODE set, and RemoveFolderEx has no condition of its own):
+         the settings files kept there (micro, theme, profiles, macros) were lost at each update (2026-11-28).
+         An empty property removes nothing. The settings files now live in %APPDATA% (SettingsPaths), removed
+         here on uninstall as well. -->
+    <SetProperty Id="APPDATAFOLDER" Value="[%LOCALAPPDATA]\$(var.InstallFolder)" After="AppSearch" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+    <SetProperty Id="ROAMINGDATAFOLDER" Value="[%APPDATA]\$(var.InstallFolder)" After="AppSearch" Sequence="execute"
+                 Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
 
     <!-- There's no way to delete a registry key on uninstall but not major upgrade, so
         we have to roll our own deletion via custom action -->
@@ -116,6 +125,9 @@
       <util:RemoveFolderEx Id="CleanupAppDataFolder"
                            On="uninstall"
                            Property="APPDATAFOLDER" />
+      <util:RemoveFolderEx Id="CleanupRoamingDataFolder"
+                           On="uninstall"
+                           Property="ROAMINGDATAFOLDER" />
       <RegistryValue Root="HKCU"
                      Key="$(var.RegKey)"
                      Name="Installed"

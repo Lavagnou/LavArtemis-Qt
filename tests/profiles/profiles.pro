@@ -10,6 +10,7 @@ DEFINES += LAV_TEST_BUILD
 INCLUDEPATH += $$PWD/../../app/settings
 SOURCES += \
     $$PWD/tst_profiles.cpp \
-    $$PWD/../../app/settings/profilemanager.cpp
+    $$PWD/../../app/settings/profilemanager.cpp \
+    $$PWD/../../app/settings/settingspaths.cpp
 HEADERS += \
     $$PWD/../../app/settings/profilemanager.h

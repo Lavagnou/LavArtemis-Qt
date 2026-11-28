@@ -49,6 +49,7 @@
 #include "cli/commandlineparser.h"
 #include "path.h"
 #include "settings/channelmigration.h"
+#include "settings/settingspaths.h"
 #include "utils.h"
 #include "gui/computermodel.h"
 #include "gui/appmodel.h"
@@ -500,6 +501,9 @@ int main(int argc, char *argv[])
         // Dev builds: copy the stable app's settings on the very first start.
         ChannelMigration::importStableSettingsOnce();
     }
+
+    // The settings files leave %LOCALAPPDATA%, which the MSI removed at every upgrade (SettingsPaths)
+    SettingsPaths::migrateOnce();
 
     // Override the default QML cache directory with the one we chose
     if (qEnvironmentVariableIsEmpty("QML_DISK_CACHE_PATH")) {

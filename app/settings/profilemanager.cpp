@@ -1,4 +1,5 @@
 #include "profilemanager.h"
+#include "settingspaths.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -136,8 +137,7 @@ void ProfileManager::migrateAppWideKeys()
 
 QString ProfileManager::filePath() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) +
-           QLatin1String("/" PROFILES_FILE);
+    return SettingsPaths::file(QStringLiteral(PROFILES_FILE));
 }
 
 ProfileManager::Profile* ProfileManager::findProfile(const QString& id)
@@ -376,7 +376,7 @@ void ProfileManager::load()
 
 void ProfileManager::save()
 {
-    QDir dir(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+    QDir dir(SettingsPaths::dir());
     if (!dir.mkpath(QLatin1String("."))) {
         qWarning() << "ProfileManager: unable to create" << dir.path();
         return;

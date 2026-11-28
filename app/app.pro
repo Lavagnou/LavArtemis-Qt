@@ -235,6 +235,7 @@ SOURCES += \
     backend/otppairingmanager.cpp \
     settings/artemissettings.cpp \
     settings/channelmigration.cpp \
+    settings/settingspaths.cpp \
     settings/profilemanager.cpp \
     wm.cpp
 
@@ -309,6 +310,7 @@ HEADERS += \
     backend/otppairingmanager.h \
     settings/artemissettings.h \
     settings/channelmigration.h \
+    settings/settingspaths.h \
     settings/profilemanager.h
 
 # Platform-specific renderers and decoders

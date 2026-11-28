@@ -63,6 +63,13 @@ void importStableSettingsOnce()
     QDir stableConfig(genericConfig.absoluteFilePath(QStringLiteral("LavArtemis/") + QCoreApplication::applicationName()));
     QDir devConfig(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
     int files = copyTopLevelFiles(stableConfig, devConfig);
+    // A stable app with SettingsPaths keeps its files in its AppDataLocation (Roaming): copied to the Dev's one,
+    // where SettingsPaths reads them (never overwriting)
+    QDir genericData(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation));
+    QDir stableData(genericData.absoluteFilePath(QStringLiteral("LavArtemis/") + QCoreApplication::applicationName()));
+    QDir devData(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    devData.mkpath(QStringLiteral("."));
+    files += copyTopLevelFiles(stableData, devData);
 
     dev.setValue(kImportedKey, true);
     dev.sync();

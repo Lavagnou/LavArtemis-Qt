@@ -1,4 +1,5 @@
 #include "keymacromanager.h"
+#include "settings/settingspaths.h"
 
 #include <QDir>
 #include <QFile>
@@ -322,8 +323,7 @@ QVector<KeyMacroManager::Macro> KeyMacroManager::builtInMacros()
 
 QString KeyMacroManager::macroFilePath() const
 {
-    return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation) +
-           QLatin1String("/" MACRO_FILE);
+    return SettingsPaths::file(QStringLiteral(MACRO_FILE));
 }
 
 void KeyMacroManager::reload()

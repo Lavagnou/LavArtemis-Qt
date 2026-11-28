@@ -1,4 +1,5 @@
 #include "artemissettings.h"
+#include "settingspaths.h"
 #include "streaming/audio/micstreamer.h"
 #include <QStandardPaths>
 #include <QDir>
@@ -12,15 +13,8 @@ ArtemisSettings::ArtemisSettings(QObject *parent)
     : QObject(parent)
     , m_settings(nullptr)
 {
-    // Create settings directory if it doesn't exist
-    QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    QDir configDir(configPath);
-    if (!configDir.exists()) {
-        configDir.mkpath(".");
-    }
-
-    // Initialize settings
-    QString settingsPath = configPath + "/artemis-settings.ini";
+    // SettingsPaths: out of the folder the MSI removed at every upgrade (it creates the folder)
+    QString settingsPath = SettingsPaths::file(QStringLiteral("artemis-settings.ini"));
     m_settings = new QSettings(settingsPath, QSettings::IniFormat, this);
 
     // Load defaults first, then load saved settings

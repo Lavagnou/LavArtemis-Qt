@@ -158,7 +158,7 @@ l'accueil n'a pas d'événement de navigation sur lequel sauvegarder.
 
 | Feature | Où | Note |
 |---|---|---|
-| **Profils de réglages** | `settings/profilemanager.{h,cpp}` | `profiles.json` dans `AppConfigLocation`. Un profil est un **snapshot complet**, pas un patch épars ; un **nouveau profil est un instantané complet de ce qui est en vigueur** (`createProfile()`, comme `SettingsStore.snapshot()` d'Android) : chaque clé que `value()`/`setValue()` ont vue (`m_KnownKeys`, toutes lues par `StreamingPreferences::reload()` au démarrage), avec sa valeur actuelle, défaut compris, qu'un profil soit actif ou non. Avant le 2026-11-26, créé sans profil actif il était **vide** (et partiel sous un profil épars) : ce qu'il ne portait pas suivait les globaux. Test : `tests/profiles`. `language`, `defaultver` et les clés propres à la machine (`mdns`, `detectnetblocking`, `uidisplaymode`, `tracevrrframes`) **bypassent** les profils (`isGlobalKey()`). |
+| **Profils de réglages** | `settings/profilemanager.{h,cpp}` | `profiles.json` dans `SettingsPaths::dir()` (`%APPDATA%` sous Windows depuis le 2026-11-28, voir « Réglages gardés »). Un profil est un **snapshot complet**, pas un patch épars ; un **nouveau profil est un instantané complet de ce qui est en vigueur** (`createProfile()`, comme `SettingsStore.snapshot()` d'Android) : chaque clé que `value()`/`setValue()` ont vue (`m_KnownKeys`, toutes lues par `StreamingPreferences::reload()` au démarrage), avec sa valeur actuelle, défaut compris, qu'un profil soit actif ou non. Avant le 2026-11-26, créé sans profil actif il était **vide** (et partiel sous un profil épars) : ce qu'il ne portait pas suivait les globaux. Test : `tests/profiles`. `language`, `defaultver` et les clés propres à la machine (`mdns`, `detectnetblocking`, `uidisplaymode`, `tracevrrframes`) **bypassent** les profils (`isGlobalKey()`). |
 | **Send keys + macros** | `backend/keymacromanager.{h,cpp}` | 15 presets (mêmes que l'Android Dev ; le raccourci HDR Win+Alt+B est retiré des deux) + `keyboard-macros.json`. **Même format et mêmes noms `VK_` que l'Android** → un fichier marche sur les deux. Table des 174 noms extraite de `KeyMapper.java`, pas retapée. ⚠️ **Plus dans le menu en jeu** depuis l'atelier du 2026-11-26 (décision de l'utilisateur, Android pareil) : le gestionnaire reste (singleton QML enregistré), sans appelant dans l'interface. |
 | **Liens `art://` + `.art`** | `cli/artlink.{h,cpp}` | `rewriteArguments()` **traduit le lien en ligne de commande existante** au lieu d'ajouter un chemin de lancement parallèle → hérite du host seeking, du wake-on-LAN et de l'UI de segue. Export via `AppModel::exportArtFile()`. **Seul `argv[1]`** peut être un lien ou un fichier `.art` (c'est là que le gestionnaire de liens et le double-clic les mettent) : plus loin, c'est un argument ordinaire (`stream PC "Mon jeu.art"`). Testé par `tests/artlink`. |
 | **Pan & zoom** | `streaming/panzoom.{h,cpp}` | Combos Ctrl+Alt+Shift (`+`/`-`/`0`, flèches). |
@@ -418,10 +418,18 @@ remplacé par une table Upgrade explicite. La version de comparaison est celle d
   règles de version des fichiers.
 - **Réglages gardés** : l'ancien produit est désinstallé par **ses propres tables**, avec
   `UPGRADINGPRODUCTCODE` posé par `RemoveExistingProducts` quelle que soit la ligne qui l'a trouvé. Son
-  `DeleteRegistryKey` est conditionné `NOT UPGRADINGPRODUCTCODE` (vérifié sur le MSI 21.8 en cache) ; le
-  `RemoveFolderEx` de l'AppData n'a pas bougé et n'a jamais vidé l'AppData sur les mises à niveau de la Dev
-  21.8 (dossier du 23/11 06:26 toujours là après six mises à niveau). **Ne jamais exiger une
-  désinstallation** : elle effacerait `HKCU\Software\LavArtemis[ Dev]` et l'AppData.
+  `DeleteRegistryKey` est conditionné `NOT UPGRADINGPRODUCTCODE` (vérifié sur le MSI 21.8 en cache).
+  ⚠️ **Le `RemoveFolderEx` de l'AppData, lui, n'avait aucune condition et vidait `%LOCALAPPDATA%\LavArtemis
+  Dev` à chaque mise à niveau** (prouvé le 2026-11-28 : dossier recréé 2 s après la fin de la transaction MSI de
+  0.7.0.8, `artemis-settings.ini` et `profiles.json` disparus ; l'affirmation contraire qui était ici venait
+  d'événements MSI qui n'étaient pas de vraies installations). D'où le micro, le thème, les profils et les macros
+  remis à zéro à chaque mise à jour, le registre (réglages de stream, PC) restant intact. Corrigé deux fois :
+  `APPDATAFOLDER` / `ROAMINGDATAFOLDER` ne sont posés (`SetProperty`) que pour une vraie désinstallation
+  (`REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE`), et les trois fichiers de réglages vivent dans `%APPDATA%`
+  (`settings/settingspaths.*`, `SettingsPaths::migrateOnce()` au démarrage) : un MSI installé garde ses propres
+  tables, celui déjà sur le PC vide encore `%LOCALAPPDATA%` une fois. **Un fichier de réglages ne va jamais dans
+  `%LOCALAPPDATA%`.** **Ne jamais exiger une désinstallation** : elle effacerait `HKCU\Software\LavArtemis[ Dev]`
+  et les dossiers de l'appli.
 
 **Bundle** (`wix/LavArtemisSetup/Bundle.wxs`) : **nouveaux UpgradeCodes** (Dev
 `72171b88-37c9-4543-9707-1cd668b848a4`, stable `51150c91-b139-4a69-aa95-e8e6df6efaec` ; anciens, à ne
