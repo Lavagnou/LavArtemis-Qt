@@ -26,7 +26,7 @@ Rectangle {
     readonly property bool fill: Theme.affiche && focused && (Theme.showFocus || Theme.input === "mouse")
 
     height: 40 * k
-    width: text === "" ? 40 * k : row.width + (showSwitch ? 24 : 28) * k
+    width: text === "" && !showSwitch ? 40 * k : row.width + (showSwitch ? 24 : 28) * k
     radius: Theme.pill * k
     color: fill ? Theme.ringFillColor : Theme.surface
     border.width: Theme.border * k

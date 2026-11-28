@@ -114,6 +114,7 @@ Item {
             id: buttons
             home: lay.home
             k: lay.k
+            compact: switcher.visible && header.width - header.leftW - fullWidth < switcher.width + 32 * lay.k
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
         }

@@ -464,8 +464,11 @@ FocusScope {
     // ---- focus grid (prototype grid(), move(), item()) ---------------------------------------------
     property string focusId: "a1"
     readonly property var grid: {
-        if (homeCard) return [["nh", "ns"], ["wake"]]
-        var rows = [["nh", "ns"]]
+        // The header, left to right: light / dark (nm), Multi-écran (nx), Mes PC, Réglages (user, 2026-11-28: the
+        // light / dark button was out of reach at the gamepad)
+        var head = ["nm", "nx", "nh", "ns"]
+        if (homeCard) return [head, ["wake"]]
+        var rows = [head]
         if (stageOn) rows.push(["resume", "squit"])
         rows.push(["a0", "a1"])
         if (!noGames) {
@@ -585,6 +588,8 @@ FocusScope {
     function act(id) {
         if (id === "nh") return openHosts()
         if (id === "ns") return openSettings()
+        if (id === "nm") return cycleMode()
+        if (id === "nx") return toggleMulti()
         // The segue shows what plays (prototype « playing »): the game inside Playnite, its cover and background
         if (id === "resume") return launchTarget({appid: runningId, title: stageTitle, isGame: false,
                                                   cover: runningGame ? runningGame.cover : "", bg: runningGame ? runningGame.bg : ""})
@@ -651,7 +656,8 @@ FocusScope {
         var entries, note, warn = false, popNote = ""
         if (running) {
             entries = [{l: resumeLabel, a: "launch", main: true, play: true}, {l: qsTr("Relancer la session"), a: "askRelaunch"},
-                       {l: qsTr("Quitter"), a: "askQuit"}, {l: qsTr("Afficher les détails"), a: "details"}].concat(art, hide, cancel)
+                       {l: qsTr("Quitter"), a: quitsGameOnly(t) ? "askQuitGame" : "askQuit"},
+                       {l: qsTr("Afficher les détails"), a: "details"}].concat(art, hide, cancel)
             note = qsTr("%1 tourne déjà : %2 garde l’écran actuel du PC. Relancer le recrée pour cet appareil.").arg(t.title).arg(resumeLabel)
         } else {
             var first = playLabel(t.isGame)
@@ -702,6 +708,25 @@ FocusScope {
             note: who + " " + qsTr("Ce qui n’est pas sauvegardé sera perdu."),
             entries: [{l: qsTr("Quitter"), a: "quitApp", main: true}, {l: qsTr("Annuler"), a: "cancel"}]})
     }
+    // The game played inside Playnite: « Quitter » closes that game only, Playnite Fullscreen stays open (user,
+    // 2026-11-28: it closed both), as « Quitter {jeu} » of the in-game menu. The Scène's « Quitter » still
+    // ends the whole session.
+    function quitsGameOnly(t) {
+        return !!t && t.isGame && runningKind === "playnite" && playniteGame.length > 0 && t.title === playniteGame
+    }
+    function askQuitGame(t) {
+        ctxKind = "quitGame"
+        optionsMenu.showDialog({title: qsTr("Quitter %1 ?").arg(t.title), head: headLine(t.kindName), cover: t.cover, warn: true,
+            note: qsTr("%1 sera fermé sur %2, Playnite Fullscreen reste ouvert.").arg(t.title).arg(host.name) + " "
+                  + qsTr("Ce qui n’est pas sauvegardé sera perdu."),
+            entries: [{l: qsTr("Quitter"), a: "quitGame", main: true}, {l: qsTr("Annuler"), a: "cancel"}]})
+    }
+    Connections {
+        target: home.appModel
+        function onPlayniteGameQuitFinished(ok) {
+            home.say(ok ? qsTr("Fermeture du jeu, retour à Playnite…") : qsTr("Impossible de fermer le jeu dans Playnite"))
+        }
+    }
     function screensText() {
         return StreamingPreferences.useMultiDisplay && StreamingPreferences.useVirtualDisplay ? qsTr("tous tes écrans") : qsTr("cet écran")
     }
@@ -711,6 +736,8 @@ FocusScope {
         if (a === "launch") return launchTarget(t)
         if (a === "askRelaunch") return askRelaunch(t)
         if (a === "askQuit") return askQuitApp()
+        if (a === "askQuitGame") return askQuitGame(t)
+        if (a === "quitGame") return appModel.quitPlayniteGame()
         if (a === "relaunch") return quitRunning(t.appid, t.title, t, qsTr("Session relancée : %1").arg(screensText()))
         if (a === "quitApp") return quitRunning()
         if (a === "details") return openDetails(t)

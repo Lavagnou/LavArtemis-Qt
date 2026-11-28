@@ -77,6 +77,10 @@ public:
 
     Q_INVOKABLE void quitRunningApp();
 
+    // Closes the game running inside the host's Playnite (/playnite-quit-game), Playnite Fullscreen stays open;
+    // playniteGameQuitFinished() tells how it went
+    Q_INVOKABLE void quitPlayniteGame();
+
     Q_INVOKABLE void setAppHidden(int appId, bool hidden);
 
     // The redesigned home: how many apps the user hid on this host, and whether a row is one
@@ -117,6 +121,8 @@ signals:
     // app has a row here (hidden, or not listed)
     void runningAppChanged();
 
+    void playniteGameQuitFinished(bool ok);
+
 private:
     void updateAppList(QVector<NvApp> newList);
 
@@ -134,5 +140,7 @@ private:
     ComputerManager* m_ComputerManager;
     QVector<NvApp> m_VisibleApps, m_AllApps;
     int m_CurrentGameId;
+    // The game inside Playnite last seen (a change of it alone also emits runningAppChanged)
+    QString m_PlayniteGameName;
     bool m_ShowHiddenGames;
 };

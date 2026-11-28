@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Window
 import SystemProperties 1.0
+import ArtemisSettings 1.0
 import "v2"
 
 // The in-game menu (prototype V8 « ingame », planches 26, 28, 30, 31, 35, 61, 63, 66): an overlay of
@@ -42,7 +43,9 @@ FocusScope {
         if (quitsGame) out.push("quit")
         out.push("quitSession")
         if (SystemProperties.hasTouchScreen) out.push("touch")
-        out.push("mic", "release", "stats", "more")
+        // « Envoyer mon micro au PC hôte » off: no Micro tile (user, 2026-11-28; as Android's StreamMenu.tiles)
+        if (ArtemisSettings.micPassthroughEnabled) out.push("mic")
+        out.push("release", "stats", "more")
         return out
     }
     // « Quitter {jeu} » can come or go while the menu is open (the game name is asked again every 2 s): the focus

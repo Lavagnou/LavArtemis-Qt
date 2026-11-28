@@ -1,6 +1,9 @@
 #include "appmodel.h"
 
+#include <QCoreApplication>
 #include <QDir>
+#include <QPointer>
+#include <QThreadPool>
 #include <QFile>
 #include <QRegularExpression>
 #include <QTextStream>
@@ -42,6 +45,7 @@ bool AppModel::initialize(ComputerManager* computerManager, QString hostUuid, bo
     {
         QReadLocker lock(&m_Computer->lock);
         m_CurrentGameId = m_Computer->currentGameId;
+        m_PlayniteGameName = m_Computer->playniteGameName;
         apps = m_Computer->appList;
     }
 
@@ -254,6 +258,31 @@ void AppModel::quitRunningApp()
     }
 }
 
+void AppModel::quitPlayniteGame()
+{
+    if (m_Computer == nullptr) {
+        return;
+    }
+    // The same call as the in-game menu's « Quitter {jeu} » (QuickMenuManager::quitPlayniteGame), off the GUI thread
+    const NvHttpTarget target = NvHttpTarget::of(m_Computer);
+    QPointer<AppModel> self(this);
+    QThreadPool::globalInstance()->start([target, self]() {
+        bool ok = true;
+        try {
+            NvHTTP http(target);
+            QString reply = http.openConnectionToString(http.m_BaseUrlHttps, "playnite-quit-game", nullptr, 5000);
+            NvHTTP::verifyResponseStatus(reply);
+        } catch (...) {
+            ok = false;
+        }
+        QMetaObject::invokeMethod(qApp, [self, ok]() {
+            if (self) {
+                emit self->playniteGameQuitFinished(ok);
+            }
+        }, Qt::QueuedConnection);
+    });
+}
+
 bool AppModel::isAppCurrentlyVisible(const NvApp& app)
 {
     for (const NvApp& visibleApp : std::as_const(m_VisibleApps)) {
@@ -462,12 +491,14 @@ void AppModel::handleComputerStateChanged(NvComputer* computer)
     bool lost;
     QVector<NvApp> appList;
     int currentGameId;
+    QString playniteGame;
     {
         QReadLocker lock(&m_Computer->lock);
         lost = m_Computer->state == NvComputer::CS_OFFLINE ||
                 m_Computer->pairState == NvComputer::PS_NOT_PAIRED;
         appList = m_Computer->appList;
         currentGameId = m_Computer->currentGameId;
+        playniteGame = m_Computer->playniteGameName;
     }
     if (lost) {
         emit computerLost();
@@ -511,6 +542,14 @@ void AppModel::handleComputerStateChanged(NvComputer* computer)
             }
         }
 
+        m_PlayniteGameName = playniteGame;
+        emit runningAppChanged();
+    }
+    else if (playniteGame != m_PlayniteGameName) {
+        // A game started or closed inside Playnite Fullscreen: the running app (Playnite) is the same, the home's
+        // Scène, cards and options (« Quitter » closes the game only) follow the game (2026-11-28: they kept the
+        // old state until the running app changed)
+        m_PlayniteGameName = playniteGame;
         emit runningAppChanged();
     }
 }
