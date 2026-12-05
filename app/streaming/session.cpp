@@ -2137,10 +2137,14 @@ private:
         // Only quit the running app if our session terminated gracefully. « Quitter l'appli sur le
         // PC distant à la fin » never applies to the end that precedes the reconnection after a
         // host display change: the reconnection joins that app (StreamSegue, createRestartSession).
+        // Nor to the Bureau (user, 2026-12-05: « Déconnecter » on the Bureau quit the session): the
+        // setting closes a game, and quitting the Bureau only tore the session down on the PC, its
+        // virtual display with it. Same rule on Android (StreamEndPolicy).
+        bool desktopApp = AppModel::kindOf(m_Session->m_App) == QStringLiteral("desktop");
         bool shouldQuit =
                 !m_Session->m_UnexpectedTermination &&
                 (m_Session->m_QuitHostApp ||
-                 (m_Session->m_Preferences->quitAppAfter && !m_Session->isRestartRequested()));
+                 (m_Session->m_Preferences->quitAppAfter && !desktopApp && !m_Session->isRestartRequested()));
 
         // Notify the UI
         if (shouldQuit) {

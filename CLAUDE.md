@@ -1075,6 +1075,10 @@ mapper de manettes et le benchmark (contrôles Material aux couleurs du thème, 
     appelait `setShouldExit(true)` (fermeture du client), qui en plus posait `quitAppAfter = true` dans les
     préférences **partagées** (toujours vrai pour les streams suivants) : `setShouldExit(true)` passe désormais
     aussi par le drapeau de la session.
+  - ⚠️ **`quitAppAfter` ne ferme jamais le Bureau** (`DeferredSessionCleanupTask`, `AppModel::kindOf(m_App) ==
+    "desktop"`, comme `StreamEndPolicy` d'Android, 2026-12-05) : le réglage ferme un jeu ; avec lui, chaque
+    « Déconnecter » du Bureau envoyait `/cancel` et LavApollo fermait la session et son écran virtuel. « Quitter la
+    session » (`m_QuitHostApp`) ferme toujours le Bureau. Banc : scénario 10, S1 et S12.
 - **Aucun bouton Aide** (demande de l'utilisateur, comme l'Android) : `NavigableMessageDialog` n'a plus
   `helpText` / `helpUrl` / `onHelpRequested`, `ErrorMessageDialog` n'a que OK ; les phrases « Click the Help
   button… » de `main.qml` sont parties avec. Tous ouvraient un wiki Moonlight en anglais. Ne pas remettre de
